@@ -30,10 +30,19 @@ next-env.d.ts
 dist/
 dist
 
-# Environment files (comprehensive coverage)
-
+# Environment files - CRITICAL: Never commit these!
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+backend/.env
+frontend/.env
+**/.env
 *token.json*
 *credentials.json*
+
+# Note: .env.example files are OK to commit (they don't contain secrets)
 
 # Logs and debug files
 npm-debug.log*
@@ -78,3 +87,4 @@ agenthub/agents/youtube/db
 
 # Mobile development
 android-sdk/ frontend/node_modules/.cache/default-development/0.pack
+frontend/node_modules/.cache/default-development/0.pack
