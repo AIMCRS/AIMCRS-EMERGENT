@@ -2,26 +2,52 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Clock, Phone, MessageSquare } from 'lucide-react';
+import { Clock, Phone, MessageSquare, AlertTriangle } from 'lucide-react';
 import RealTimeMap from '@/components/maps/RealTimeMap';
 
 const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onClose, onBack }) => {
-  const [eta, setEta] = useState('8 min');
-  const [distance, setDistance] = useState('3.2 km');
-  const [status, setStatus] = useState('enroute_to_pickup'); // enroute_to_pickup, at_pickup, enroute_to_hospital
+  const [eta, setEta] = useState('Calculating...');
+  const [distance, setDistance] = useState('Calculating...');
+  const [status, setStatus] = useState('enroute_to_pickup');
+  const [routeInfo, setRouteInfo] = useState(null);
 
-  // Simulate ETA countdown
+  // Calculate real ETA using Google Maps when route changes
   useEffect(() => {
-    const interval = setInterval(() => {
-      setEta(prev => {
-        const minutes = parseInt(prev);
-        if (minutes > 1) return `${minutes - 1} min`;
-        return '< 1 min';
-      });
-    }, 30000);
+    if (window.google && currentLocation && emergency) {
+      const directionsService = new window.google.maps.DirectionsService();
+      
+      const origin = { lat: currentLocation.lat, lng: currentLocation.lng };
+      const destination = status === 'enroute_to_pickup' 
+        ? { lat: emergency.pickupLat || 19.1353, lng: emergency.pickupLng || 72.8267 }
+        : { lat: 19.0540, lng: 72.8300 }; // Hospital
 
-    return () => clearInterval(interval);
-  }, []);
+      directionsService.route(
+        {
+          origin: origin,
+          destination: destination,
+          travelMode: window.google.maps.TravelMode.DRIVING,
+          drivingOptions: {
+            departureTime: new Date(),
+            trafficModel: 'bestguess' // Use real-time traffic
+          }
+        },
+        (result, routeStatus) => {
+          if (routeStatus === 'OK' && result.routes[0]) {
+            const route = result.routes[0].legs[0];
+            setRouteInfo(route);
+            setDistance(route.distance.text);
+            
+            // ETA with traffic
+            if (route.duration_in_traffic) {
+              setEta(route.duration_in_traffic.text);
+            } else {
+              setEta(route.duration.text);
+            }
+          }
+        }
+      );
+    }
+  }, [currentLocation, emergency, status]);
 
   const getStatusText = () => {
     switch (status) {
@@ -73,16 +99,16 @@ const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onCl
     address: 'Bandra West'
   }];
 
-  // Route calculation
+  // Route calculation with REAL TRAFFIC
   const origin = currentLocation ? 
     { lat: currentLocation.lat, lng: currentLocation.lng } : null;
   const destination = status === 'enroute_to_pickup' ?
     { lat: emergency?.pickupLat || 19.1353, lng: emergency?.pickupLng || 72.8267 } :
-    { lat: 19.0540, lng: 72.8300 }; // Hospital
+    { lat: 19.0540, lng: 72.8300 };
 
   return (
     <div className="min-h-screen bg-gray-50" data-testid="map-screen">
-      {/* Map Container */}
+      {/* Map Container with Real Traffic */}
       <div className="relative h-[60vh]" data-testid="map-container">
         <RealTimeMap
           emergencies={mapEmergencies}
@@ -93,6 +119,7 @@ const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onCl
           showRoute={true}
           origin={origin}
           destination={destination}
+          useTraffic={true}
         />
 
         {/* Top Status Bar */}
@@ -102,13 +129,24 @@ const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onCl
           </Badge>
         </div>
 
-        {/* ETA Display */}
+        {/* Traffic Alert */}
+        {routeInfo && routeInfo.duration_in_traffic && 
+         routeInfo.duration_in_traffic.value > routeInfo.duration.value * 1.2 && (
+          <div className="absolute top-16 left-4 right-4 bg-red-50 border-2 border-red-500 rounded-lg p-2 z-10">
+            <div className="flex items-center gap-2 text-sm">
+              <AlertTriangle className="h-4 w-4 text-red-600" />
+              <span className="text-red-700 font-medium">Heavy Traffic Detected</span>
+            </div>
+          </div>
+        )}
+
+        {/* ETA Display with Traffic */}
         <div className="absolute bottom-4 left-4 right-4 bg-white rounded-lg shadow-lg p-4 z-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Clock className="h-8 w-8 text-blue-600" />
               <div>
-                <p className="text-xs text-gray-600">ETA</p>
+                <p className="text-xs text-gray-600">ETA (with traffic)</p>
                 <p className="text-2xl font-bold text-blue-600">{eta}</p>
               </div>
             </div>
@@ -117,6 +155,11 @@ const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onCl
               <p className="text-xl font-bold text-gray-700">{distance}</p>
             </div>
           </div>
+          {routeInfo && routeInfo.duration_in_traffic && (
+            <p className="text-xs text-gray-500 mt-2">
+              Normal time: {routeInfo.duration.text} | Live traffic considered
+            </p>
+          )}
         </div>
       </div>
 
@@ -199,7 +242,7 @@ const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onCl
         {/* GPS Status */}
         <div className="bg-green-50 p-3 rounded-lg border border-green-300 text-center">
           <p className="text-xs text-green-700">
-            📡 GPS Tracking Active - Updating every 5 seconds
+            📡 Live GPS + Traffic Data - Updating every 5 seconds
           </p>
           {currentLocation && (
             <p className="text-xs text-gray-600 mt-1">
