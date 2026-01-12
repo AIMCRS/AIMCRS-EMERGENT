@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Navigation, Clock, AlertCircle, Phone, MessageSquare } from 'lucide-react';
+import { Clock, Phone, MessageSquare } from 'lucide-react';
+import RealTimeMap from '@/components/maps/RealTimeMap';
 
 const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onClose, onBack }) => {
   const [eta, setEta] = useState('8 min');
@@ -12,13 +13,12 @@ const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onCl
   // Simulate ETA countdown
   useEffect(() => {
     const interval = setInterval(() => {
-      // Demo countdown
       setEta(prev => {
         const minutes = parseInt(prev);
         if (minutes > 1) return `${minutes - 1} min`;
         return '< 1 min';
       });
-    }, 30000); // Update every 30 seconds
+    }, 30000);
 
     return () => clearInterval(interval);
   }, []);
@@ -49,37 +49,61 @@ const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onCl
     }
   };
 
+  // Prepare map data
+  const mapEmergencies = emergency ? [{
+    ...emergency,
+    pickupLat: emergency.pickupLat || 19.1353,
+    pickupLng: emergency.pickupLng || 72.8267
+  }] : [];
+
+  const mapAmbulances = currentLocation ? [{
+    id: user.id,
+    registration: user.id,
+    currentLat: currentLocation.lat,
+    currentLng: currentLocation.lng,
+    status: 'active',
+    equipmentLevel: 'ALS'
+  }] : [];
+
+  const hospitals = [{
+    id: 'HSP-001',
+    name: emergency?.hospital || 'Lilavati Hospital',
+    lat: 19.0540,
+    lng: 72.8300,
+    address: 'Bandra West'
+  }];
+
+  // Route calculation
+  const origin = currentLocation ? 
+    { lat: currentLocation.lat, lng: currentLocation.lng } : null;
+  const destination = status === 'enroute_to_pickup' ?
+    { lat: emergency?.pickupLat || 19.1353, lng: emergency?.pickupLng || 72.8267 } :
+    { lat: 19.0540, lng: 72.8300 }; // Hospital
+
   return (
     <div className="min-h-screen bg-gray-50" data-testid="map-screen">
       {/* Map Container */}
-      <div className="relative h-[60vh] bg-gray-200 border-b-4 border-blue-600">
-        {/* Google Maps Placeholder */}
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-blue-100 to-blue-200">
-          <div className="text-center p-6">
-            <MapPin className="h-16 w-16 text-blue-600 mx-auto mb-3" />
-            <p className="text-lg font-semibold text-gray-700">Google Maps Navigation</p>
-            <p className="text-sm text-gray-600 mt-2">Real-time route tracking</p>
-            <p className="text-xs text-gray-500 mt-2">Add REACT_APP_GOOGLE_MAPS_API_KEY</p>
-          </div>
-        </div>
-
-        {/* Simulated Route Markers */}
-        <div className="absolute top-4 left-4 bg-red-600 text-white p-3 rounded-full shadow-lg animate-pulse">
-          <MapPin className="h-6 w-6" />
-        </div>
-        <div className="absolute bottom-20 right-4 bg-green-600 text-white p-3 rounded-full shadow-lg">
-          <Navigation className="h-6 w-6" />
-        </div>
+      <div className="relative h-[60vh]" data-testid="map-container">
+        <RealTimeMap
+          emergencies={mapEmergencies}
+          ambulances={mapAmbulances}
+          hospitals={hospitals}
+          center={currentLocation || { lat: 19.0760, lng: 72.8777 }}
+          zoom={13}
+          showRoute={true}
+          origin={origin}
+          destination={destination}
+        />
 
         {/* Top Status Bar */}
-        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-white rounded-full shadow-lg px-4 py-2">
+        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-white rounded-full shadow-lg px-4 py-2 z-10">
           <Badge className={getStatusColor()}>
             {getStatusText()}
           </Badge>
         </div>
 
         {/* ETA Display */}
-        <div className="absolute bottom-4 left-4 right-4 bg-white rounded-lg shadow-lg p-4">
+        <div className="absolute bottom-4 left-4 right-4 bg-white rounded-lg shadow-lg p-4 z-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Clock className="h-8 w-8 text-blue-600" />
@@ -175,7 +199,7 @@ const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onCl
         {/* GPS Status */}
         <div className="bg-green-50 p-3 rounded-lg border border-green-300 text-center">
           <p className="text-xs text-green-700">
-            📍 GPS Tracking Active - Updating every 5 seconds
+            📡 GPS Tracking Active - Updating every 5 seconds
           </p>
           {currentLocation && (
             <p className="text-xs text-gray-600 mt-1">
