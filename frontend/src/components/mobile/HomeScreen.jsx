@@ -3,34 +3,40 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { User, LogOut, AlertCircle, Navigation, Users, Activity } from 'lucide-react';
-import { toast } from 'sonner';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 const HomeScreen = ({ user, onLogout, onToggleCorridor, activeEmergency, onViewEmergency }) => {
   const [incomingEmergency, setIncomingEmergency] = useState(null);
 
-  // Simulate incoming emergency in demo mode
+  // Fetch real emergencies from backend
   useEffect(() => {
-    if (!activeEmergency) {
-      const timer = setTimeout(() => {
-        setIncomingEmergency({
-          id: 'EMG-' + Date.now(),
-          category: 'Cardiac Emergency',
-          priority: 'critical',
-          patientName: 'Rajesh Kumar',
-          patientAge: 55,
-          location: 'Andheri West, Mumbai',
-          pickupLat: 19.1353,
-          pickupLng: 72.8267,
-          hospital: 'Lilavati Hospital',
-          distance: '3.2 km',
-          eta: '8 min'
-        });
-        toast.info('New emergency assignment!');
-      }, 5000);
+    const fetchEmergencies = async () => {
+      try {
+        const response = await axios.get(`${BACKEND_URL}/api/dashboard/live`);
+        if (response.data.success) {
+          // Get unassigned emergencies for this user's type
+          const unassignedEmergencies = response.data.emergencies.filter(
+            e => e.status === 'pending' || (e.status === 'assigned' && e.driverId === user.id)
+          );
+          
+          if (unassignedEmergencies.length > 0 && !activeEmergency) {
+            setIncomingEmergency(unassignedEmergencies[0]);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching emergencies:', error);
+      }
+    };
 
-      return () => clearTimeout(timer);
+    // Check for new emergencies every 10 seconds
+    if (!activeEmergency) {
+      fetchEmergencies();
+      const interval = setInterval(fetchEmergencies, 10000);
+      return () => clearInterval(interval);
     }
-  }, [activeEmergency]);
+  }, [activeEmergency, user]);
 
   return (
     <div className="min-h-screen bg-gray-50" data-testid="home-screen">
@@ -148,24 +154,16 @@ const HomeScreen = ({ user, onLogout, onToggleCorridor, activeEmergency, onViewE
               <div>
                 <Badge className="bg-red-600 mb-2">{incomingEmergency.priority}</Badge>
                 <h3 className="font-bold text-lg">{incomingEmergency.category}</h3>
-                <p className="text-sm text-gray-600">{incomingEmergency.patientName}, {incomingEmergency.patientAge}y</p>
+                <p className="text-sm text-gray-600">{incomingEmergency.patientName}</p>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm bg-gray-50 p-2 rounded">
                 <div>
                   <p className="text-gray-600">Pickup</p>
-                  <p className="font-medium">{incomingEmergency.location}</p>
-                </div>
-                <div>
-                  <p className="text-gray-600">Distance</p>
-                  <p className="font-medium">{incomingEmergency.distance}</p>
+                  <p className="font-medium">{incomingEmergency.pickupAddress}</p>
                 </div>
                 <div>
                   <p className="text-gray-600">Hospital</p>
-                  <p className="font-medium">{incomingEmergency.hospital}</p>
-                </div>
-                <div>
-                  <p className="text-gray-600">ETA</p>
-                  <p className="font-medium">{incomingEmergency.eta}</p>
+                  <p className="font-medium">{incomingEmergency.destinationHospital || 'TBD'}</p>
                 </div>
               </div>
               <Button
@@ -185,12 +183,15 @@ const HomeScreen = ({ user, onLogout, onToggleCorridor, activeEmergency, onViewE
             <CardContent className="py-12 text-center">
               <Navigation className="h-16 w-16 text-gray-400 mx-auto mb-4" />
               <h3 className="font-bold text-lg text-gray-700">Ready for Dispatch</h3>
-              <p className="text-sm text-gray-600 mt-2">Waiting for emergency assignment...</p>
+              <p className="text-sm text-gray-600 mt-2">Waiting for emergency assignment from control room...</p>
               <div className="mt-4">
                 <div className="inline-block animate-pulse bg-green-100 text-green-700 px-4 py-2 rounded-full text-sm font-medium">
                   GPS Tracking Active
                 </div>
               </div>
+              <p className="text-xs text-gray-500 mt-4">
+                Control room will assign emergencies when created
+              </p>
             </CardContent>
           </Card>
         )}
