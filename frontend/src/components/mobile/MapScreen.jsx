@@ -1,0 +1,191 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { MapPin, Navigation, Clock, AlertCircle, Phone, MessageSquare } from 'lucide-react';
+
+const MapScreen = ({ user, emergency, currentLocation, onNavigateToUpdates, onClose, onBack }) => {
+  const [eta, setEta] = useState('8 min');
+  const [distance, setDistance] = useState('3.2 km');
+  const [status, setStatus] = useState('enroute_to_pickup'); // enroute_to_pickup, at_pickup, enroute_to_hospital
+
+  // Simulate ETA countdown
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Demo countdown
+      setEta(prev => {
+        const minutes = parseInt(prev);
+        if (minutes > 1) return `${minutes - 1} min`;
+        return '< 1 min';
+      });
+    }, 30000); // Update every 30 seconds
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const getStatusText = () => {
+    switch (status) {
+      case 'enroute_to_pickup':
+        return 'En Route to Patient';
+      case 'at_pickup':
+        return 'At Pickup Location';
+      case 'enroute_to_hospital':
+        return 'En Route to Hospital';
+      default:
+        return 'In Progress';
+    }
+  };
+
+  const getStatusColor = () => {
+    switch (status) {
+      case 'enroute_to_pickup':
+        return 'bg-blue-600';
+      case 'at_pickup':
+        return 'bg-orange-600';
+      case 'enroute_to_hospital':
+        return 'bg-purple-600';
+      default:
+        return 'bg-gray-600';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50" data-testid="map-screen">
+      {/* Map Container */}
+      <div className="relative h-[60vh] bg-gray-200 border-b-4 border-blue-600">
+        {/* Google Maps Placeholder */}
+        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-blue-100 to-blue-200">
+          <div className="text-center p-6">
+            <MapPin className="h-16 w-16 text-blue-600 mx-auto mb-3" />
+            <p className="text-lg font-semibold text-gray-700">Google Maps Navigation</p>
+            <p className="text-sm text-gray-600 mt-2">Real-time route tracking</p>
+            <p className="text-xs text-gray-500 mt-2">Add REACT_APP_GOOGLE_MAPS_API_KEY</p>
+          </div>
+        </div>
+
+        {/* Simulated Route Markers */}
+        <div className="absolute top-4 left-4 bg-red-600 text-white p-3 rounded-full shadow-lg animate-pulse">
+          <MapPin className="h-6 w-6" />
+        </div>
+        <div className="absolute bottom-20 right-4 bg-green-600 text-white p-3 rounded-full shadow-lg">
+          <Navigation className="h-6 w-6" />
+        </div>
+
+        {/* Top Status Bar */}
+        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-white rounded-full shadow-lg px-4 py-2">
+          <Badge className={getStatusColor()}>
+            {getStatusText()}
+          </Badge>
+        </div>
+
+        {/* ETA Display */}
+        <div className="absolute bottom-4 left-4 right-4 bg-white rounded-lg shadow-lg p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Clock className="h-8 w-8 text-blue-600" />
+              <div>
+                <p className="text-xs text-gray-600">ETA</p>
+                <p className="text-2xl font-bold text-blue-600">{eta}</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-gray-600">Distance</p>
+              <p className="text-xl font-bold text-gray-700">{distance}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Emergency Details & Actions */}
+      <div className="p-4 space-y-3">
+        {/* Emergency Info */}
+        <Card data-testid="emergency-info-card">
+          <CardContent className="pt-4">
+            <div className="space-y-3">
+              <div>
+                <h3 className="font-bold text-lg">{emergency?.category}</h3>
+                <p className="text-sm text-gray-600">{emergency?.patientName}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="bg-gray-50 p-2 rounded">
+                  <p className="text-xs text-gray-600">Pickup</p>
+                  <p className="font-medium">{emergency?.location}</p>
+                </div>
+                <div className="bg-gray-50 p-2 rounded">
+                  <p className="text-xs text-gray-600">Hospital</p>
+                  <p className="font-medium">{emergency?.hospital}</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            variant="outline"
+            className="h-16 flex flex-col items-center justify-center gap-1"
+            data-testid="call-patient-btn"
+          >
+            <Phone className="h-5 w-5" />
+            <span className="text-xs">Call Patient</span>
+          </Button>
+          <Button
+            variant="outline"
+            onClick={onNavigateToUpdates}
+            className="h-16 flex flex-col items-center justify-center gap-1"
+            data-testid="send-update-btn"
+          >
+            <MessageSquare className="h-5 w-5" />
+            <span className="text-xs">Send Update</span>
+          </Button>
+        </div>
+
+        {/* Status Change Buttons */}
+        <div className="space-y-2">
+          {status === 'enroute_to_pickup' && (
+            <Button
+              onClick={() => setStatus('at_pickup')}
+              className="w-full h-12 bg-orange-600 hover:bg-orange-700"
+              data-testid="arrived-pickup-btn"
+            >
+              Arrived at Pickup
+            </Button>
+          )}
+          {status === 'at_pickup' && (
+            <Button
+              onClick={() => setStatus('enroute_to_hospital')}
+              className="w-full h-12 bg-purple-600 hover:bg-purple-700"
+              data-testid="departed-hospital-btn"
+            >
+              Departed to Hospital
+            </Button>
+          )}
+          {status === 'enroute_to_hospital' && (
+            <Button
+              onClick={onClose}
+              className="w-full h-12 bg-green-600 hover:bg-green-700"
+              data-testid="arrived-hospital-btn"
+            >
+              Arrived at Hospital
+            </Button>
+          )}
+        </div>
+
+        {/* GPS Status */}
+        <div className="bg-green-50 p-3 rounded-lg border border-green-300 text-center">
+          <p className="text-xs text-green-700">
+            📍 GPS Tracking Active - Updating every 5 seconds
+          </p>
+          {currentLocation && (
+            <p className="text-xs text-gray-600 mt-1">
+              Lat: {currentLocation.lat.toFixed(6)}, Lng: {currentLocation.lng.toFixed(6)}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MapScreen;
