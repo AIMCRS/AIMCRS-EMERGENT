@@ -42,7 +42,7 @@ const RealTimeMap = ({
     setMap(null);
   }, []);
 
-  // Calculate route
+  // Calculate route with TRAFFIC
   React.useEffect(() => {
     if (isLoaded && showRoute && origin && destination && window.google) {
       const directionsService = new window.google.maps.DirectionsService();
@@ -51,11 +51,18 @@ const RealTimeMap = ({
         {
           origin: origin,
           destination: destination,
-          travelMode: window.google.maps.TravelMode.DRIVING
+          travelMode: window.google.maps.TravelMode.DRIVING,
+          drivingOptions: {
+            departureTime: new Date(), // Current time for real traffic
+            trafficModel: 'bestguess' // Use real-time traffic data
+          },
+          optimizeWaypoints: true
         },
         (result, status) => {
           if (status === window.google.maps.DirectionsStatus.OK) {
             setDirections(result);
+          } else {
+            console.error('Directions request failed:', status);
           }
         }
       );
