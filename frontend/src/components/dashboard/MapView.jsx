@@ -3,15 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MapPin } from 'lucide-react';
 import RealTimeMap from '@/components/maps/RealTimeMap';
+import { REAL_HOSPITALS } from '@/utils/hospitals';
 
 const MapView = ({ emergencies, ambulances, corridorRiders }) => {
-  // Mock hospital data for demo
-  const hospitals = [
-    { id: 'HSP-001', name: 'Lilavati Hospital', lat: 19.0540, lng: 72.8300, address: 'Bandra West' },
-    { id: 'HSP-002', name: 'KEM Hospital', lat: 19.0050, lng: 72.8400, address: 'Parel' },
-    { id: 'HSP-003', name: 'Bombay Hospital', lat: 19.0350, lng: 72.8250, address: 'Marine Lines' }
-  ];
-
   return (
     <Card className="h-[600px]" data-testid="map-view-card">
       <CardHeader>
@@ -19,7 +13,7 @@ const MapView = ({ emergencies, ambulances, corridorRiders }) => {
           <span>Live Map Tracking</span>
           <Badge variant="outline" className="bg-blue-50 text-blue-700">
             <MapPin className="h-3 w-3 mr-1" />
-            Google Maps
+            Google Maps (Real Traffic)
           </Badge>
         </CardTitle>
       </CardHeader>
@@ -29,8 +23,9 @@ const MapView = ({ emergencies, ambulances, corridorRiders }) => {
             emergencies={emergencies}
             ambulances={ambulances}
             corridorRiders={corridorRiders}
-            hospitals={hospitals}
+            hospitals={REAL_HOSPITALS}
             zoom={12}
+            useTraffic={true}
           />
         </div>
         
@@ -44,7 +39,7 @@ const MapView = ({ emergencies, ambulances, corridorRiders }) => {
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-blue-600 rounded-full"></div>
-              <span>Ambulance</span>
+              <span>Ambulance (Live GPS)</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-green-600 rounded-full"></div>
@@ -52,7 +47,7 @@ const MapView = ({ emergencies, ambulances, corridorRiders }) => {
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-purple-600 rounded-full"></div>
-              <span>Hospital</span>
+              <span>Hospital ({REAL_HOSPITALS.length})</span>
             </div>
           </div>
         </div>
