@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import LoginScreen from '@/components/mobile/LoginScreen';
+import { useAuth } from '@/contexts/AuthContext';
 import HomeScreen from '@/components/mobile/HomeScreen';
 import EmergencyJobScreen from '@/components/mobile/EmergencyJobScreen';
 import MapScreen from '@/components/mobile/MapScreen';
@@ -11,14 +11,21 @@ import CorridorRiderMode from '@/components/mobile/CorridorRiderMode';
 import { Toaster } from '@/components/ui/sonner';
 
 const MobileApp = () => {
-  const [user, setUser] = useState(null);
-  const [currentScreen, setCurrentScreen] = useState('login');
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [currentScreen, setCurrentScreen] = useState('home');
   const [activeEmergency, setActiveEmergency] = useState(null);
   const [isCorridorMode, setIsCorridorMode] = useState(false);
   const [gpsTracking, setGpsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState(null);
 
   // GPS Tracking - every 5 seconds
+  useEffect(() => {
+    if (user) {
+      setGpsTracking(true);
+    }
+  }, [user]);
+
   useEffect(() => {
     if (gpsTracking && user) {
       const interval = setInterval(() => {
@@ -32,12 +39,11 @@ const MobileApp = () => {
                 timestamp: new Date().toISOString()
               };
               setCurrentLocation(location);
-              // TODO: Send to backend when integrated
               console.log('GPS Update:', location);
             },
             (error) => {
               console.error('GPS Error:', error);
-              // Use mock location for demo
+              // Use mock location for demo (Mumbai area)
               setCurrentLocation({
                 lat: 19.0760 + (Math.random() - 0.5) * 0.01,
                 lng: 72.8777 + (Math.random() - 0.5) * 0.01,
@@ -52,18 +58,9 @@ const MobileApp = () => {
     }
   }, [gpsTracking, user]);
 
-  const handleLogin = (userData) => {
-    setUser(userData);
-    setCurrentScreen('home');
-    setGpsTracking(true);
-  };
-
   const handleLogout = () => {
-    setUser(null);
-    setCurrentScreen('login');
-    setActiveEmergency(null);
-    setGpsTracking(false);
-    setIsCorridorMode(false);
+    logout();
+    navigate('/login');
   };
 
   const handleAcceptEmergency = (emergency) => {
@@ -91,10 +88,6 @@ const MobileApp = () => {
 
   // Render appropriate screen
   const renderScreen = () => {
-    if (!user) {
-      return <LoginScreen onLogin={handleLogin} />;
-    }
-
     if (isCorridorMode) {
       return (
         <CorridorRiderMode
