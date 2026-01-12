@@ -33,12 +33,20 @@ const ChecklistScreen = ({ user, emergency, onComplete, onBack }) => {
   const totalCount = Object.keys(checklist).length;
 
   const handleSubmit = () => {
-    if (isAllChecked) {
-      toast.success('Checklist completed! Starting journey...');
-      onComplete();
+    const missingItems = Object.entries(checklist)
+      .filter(([key, value]) => !value)
+      .map(([key]) => key.replace(/([A-Z])/g, ' $1').trim());
+    
+    if (missingItems.length > 0) {
+      toast.warning(`Proceeding with ${missingItems.length} unchecked items. Monitor for maintenance.`);
+      // Log missing items for maintenance tracking
+      console.log('Missing checklist items:', missingItems);
     } else {
-      toast.error('Please complete all checklist items before proceeding');
+      toast.success('All checks complete! Starting journey...');
     }
+    
+    // Always allow to proceed - track missing items for maintenance
+    onComplete();
   };
 
   return (
@@ -222,13 +230,15 @@ const ChecklistScreen = ({ user, emergency, onComplete, onBack }) => {
 
         {/* Status Message */}
         {!isAllChecked && (
-          <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-300">
+          <div className="bg-orange-50 p-4 rounded-lg border border-orange-300">
             <div className="flex items-start gap-2">
-              <AlertCircle className="h-5 w-5 text-yellow-600 mt-0.5" />
+              <AlertCircle className="h-5 w-5 text-orange-600 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-yellow-800">Checklist Incomplete</p>
-                <p className="text-xs text-yellow-700 mt-1">
-                  Please verify all items before starting the emergency response.
+                <p className="text-sm font-medium text-orange-800">
+                  {completedCount}/{totalCount} Items Checked
+                </p>
+                <p className="text-xs text-orange-700 mt-1">
+                  You can proceed. Unchecked items will be flagged for maintenance monitoring.
                 </p>
               </div>
             </div>
@@ -242,7 +252,7 @@ const ChecklistScreen = ({ user, emergency, onComplete, onBack }) => {
               <div>
                 <p className="text-sm font-medium text-green-800">All Systems Ready!</p>
                 <p className="text-xs text-green-700 mt-1">
-                  You can now proceed to the emergency location.
+                  Full checklist complete. Ambulance in optimal condition.
                 </p>
               </div>
             </div>
@@ -261,12 +271,11 @@ const ChecklistScreen = ({ user, emergency, onComplete, onBack }) => {
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!isAllChecked}
-            className="h-12 bg-green-600 hover:bg-green-700"
+            className={`h-12 ${isAllChecked ? 'bg-green-600 hover:bg-green-700' : 'bg-orange-600 hover:bg-orange-700'}`}
             data-testid="checklist-complete-btn"
           >
             <CheckCircle className="h-5 w-5 mr-2" />
-            Start Journey
+            {isAllChecked ? 'Start Journey' : `Proceed (${completedCount}/${totalCount})`}
           </Button>
         </div>
       </div>
